@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A.N.D RPG 캐릭터 조회</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--card:#f4f4f6;--mut:#666;--bd:#d8d8de}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--fg:#eee;--card:#222228;--mut:#999;--bd:#3a3a44}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+form{display:flex;gap:8px}input{flex:1;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg)}
+button{padding:8px 16px;border:0;border-radius:6px;background:#5b6cf0;color:#fff;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.slot{border:1px solid var(--bd);border-radius:6px;padding:6px;min-height:40px}
+.mut{color:var(--mut);font-size:13px}.bad{color:#d33;font-weight:600}
+</style></head><body><main>
+<h1>캐릭터 조회</h1>
+<form id="f"><input id="q" placeholder="닉네임" autocomplete="off"><button>검색</button></form>
+<div id="out"></div>
+<script>
+const out=document.getElementById('out');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 워크래프트 색상코드 |cffRRGGBB ... |r → span
+function color(s){
+  if(!s)return '';let h='',open=false;
+  for(const p of String(s).split(/(\|c[0-9a-fA-F]{8}|\|r)/)){
+    const m=p.match(/^\|c[0-9a-fA-F]{2}([0-9a-fA-F]{6})$/);
+    if(m){if(open)h+='</span>';h+='<span style="color:#'+m[1]+'">';open=true}
+    else if(p==='|r'){if(open){h+='</span>';open=false}}
+    else h+=esc(p);
+  }return h+(open?'</span>':'');
+}
+const n=v=>Number(v||0).toLocaleString();
+const slot=i=>'<div class="slot">'+(i?color(i.name||i.code)+(i.charges?' <span class="mut">x'+i.charges+'</span>':'')+'<div class="mut">'+esc(i.code)+'</div>':'<span class="mut">비어있음</span>')+'</div>';
+const label={none:'없음',legacy:'기록 이전',suspect:'획득 기록 없음(의심)',date:''};
+function render(c){
+  if(c.error)return '<div class="card bad">'+esc(c.name)+': '+esc(c.error)+'</div>';
+  return '<div class="card"><h2>'+esc(c.name)+' <span class="mut">'+color(c.hero&&c.hero.name)+' · '+esc(c.savedAt)+'</span></h2>'+
+  '<p>골드 '+n(c.gold)+' · 나무 '+n(c.tree)+' · 목재 '+n(c.lumber)+'/'+n(c.lumber2)+' · 경험치 '+n(c.exp)+'<br>힘 '+n(c.stats.str)+' · 민첩 '+n(c.stats.dex)+' · 지능 '+n(c.stats.int)+'</p>'+
+  '<h3>장비</h3><div class="grid">'+c.equip.map(slot).join('')+'</div>'+
+  '<h3>가방 <span class="mut">'+color(c.bagUnit&&c.bagUnit.name)+'</span></h3><div class="grid">'+c.bag.map(slot).join('')+'</div>'+
+  '<h3>레이드 클리어</h3><p>'+c.raids.map(r=>esc(r.name)+' '+r.clears).join(' · ')+'</p>'+
+  '<h3>감시 아이템</h3><div class="grid">'+c.watch.filter(w=>w.state!=='none').map(w=>'<div class="slot'+(w.state==='suspect'?' bad':'')+'">'+esc(w.name)+'<div class="mut">'+(w.state==='date'?String(w.value).padStart(4,'0').replace(/(..)(..)/,'$1/$2 획득'):label[w.state])+'</div></div>').join('')+'</div>'+
+  '<h3>획득 로그</h3>'+c.log.map(l=>'<div class="mut">'+(l.raw?esc(l.raw):esc(l.date)+' '+color(l.item)+' ← '+color(l.source))+'</div>').join('')+
+  '<h3>기타 기록</h3><details><summary>Pack 값 보기</summary><pre>'+esc(JSON.stringify(c.packs,null,1))+'</pre></details></div>';
+}
+document.getElementById('f').addEventListener('submit',async e=>{
+  e.preventDefault();const q=document.getElementById('q').value.trim();if(!q)return;
+  out.textContent='불러오는 중...';
+  try{
+    const r=await fetch('/api/user?nick='+encodeURIComponent(q));const d=await r.json();
+    if(!r.ok)throw new Error(d.error||'오류');
+    out.innerHTML=d.characters.length?d.characters.map(render).join(''):'<p class="mut">캐릭터를 찾지 못했습니다.</p>';
+  }catch(err){out.innerHTML='<p class="bad">'+esc(err.message)+'</p>'}
+});
+</script></main></body></html>
