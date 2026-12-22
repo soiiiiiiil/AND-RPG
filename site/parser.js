@@ -27,21 +27,29 @@ function parseData(cell) {
 }
 
 
-// 최종 레이드: 레비아탄, 레라지에, 레퀴엠, 가브리엘, 지옥사전(가미긴 N/H), 파이몬 (진행 순서)
-// 파이몬은 클리어 횟수가 저장되지 않아서, 파이몬 보상 아이템(서쪽의 왕관, 이백 군단의 행렬) 보유로 추정합니다.
-const FINAL = ['레비아탄', '레라지에', '레퀴엠', '가브리엘', '지옥사전', '파이몬'];
+// 최종 레이드: 레비아탄, 레라지에, 레퀴엠, 가브리엘, 지옥사전(가미긴 N/H), 삼총사, 파이몬 (진행 순서)
+// 삼총사·파이몬은 클리어 횟수가 저장되지 않아서 관련 아이템 보유로 추정합니다.
+//  - 삼총사(전능한 별의 편린 제작 단계): 별들의 편린, [신앙의 묘 - 전능], 전능한 별의 편린
+//  - 파이몬: 서쪽의 왕관, 이백 군단의 행렬
+const FINAL = ['레비아탄', '레라지에', '레퀴엠', '가브리엘', '지옥사전', '삼총사', '파이몬'];
 const PAIMON_RE = /서쪽의 ?왕관|이백 ?군단의 ?행렬/;
+const STAR_CODES = new Set(['I09P', 'I0BZ', 'I0BX']);
 const plain = s => String(s || '').replace(/\|c[0-9a-fA-F]{8}|\|r/g, '');
 function calcFinal(rc, ia, equip, bag) {
   const clears = [rc[0] || 0, rc[1] || 0, rc[2] || 0, rc[3] || 0, (rc[4] || 0) + (rc[5] || 0)];
-  const byItem = [], byLog = [];
-  [...equip, ...bag].forEach(i => { if (i && i.name && PAIMON_RE.test(plain(i.name))) byItem.push(plain(i.name)); });
-  [14, 15].forEach(k => { if ((ia[k] || 0) > 0) byLog.push(WATCH[k]); });
-  const ev = byItem.length ? byItem : byLog; // 보유 아이템이 우선, 없으면 획득 기록으로 판단
+  const all = [...equip, ...bag].filter(Boolean);
+  const evidence = (test, logIdx) => {
+    const byItem = all.filter(test).map(i => plain(i.name || i.code));
+    const byLog = logIdx.filter(k => (ia[k] || 0) > 0).map(k => WATCH[k]);
+    return [...new Set(byItem.length ? byItem : byLog)]; // 보유 아이템이 우선, 없으면 획득 기록
+  };
+  const star = evidence(i => STAR_CODES.has(i.code), [11]);
+  const paimon = evidence(i => i.name && PAIMON_RE.test(plain(i.name)), [14, 15]);
   const list = FINAL.map((name, i) => {
     if (i === 4) return { name, clears: clears[4], cleared: clears[4] > 0, n: rc[4] || 0, h: rc[5] || 0 };
     if (i < 4) return { name, clears: clears[i], cleared: clears[i] > 0 };
-    return { name, clears: null, cleared: ev.length > 0, inferred: true, evidence: [...new Set(ev)] };
+    const ev = i === 5 ? star : paimon;
+    return { name, clears: null, cleared: ev.length > 0, inferred: true, verb: i === 5 ? '진행' : '클리어', evidence: ev };
   });
   let top = null;
   list.forEach(r => { if (r.cleared) top = r.name; });
@@ -99,4 +107,3 @@ function parseLogResult(html) {
 
 
 module.exports = { parseLogResult, rawcode };
-
