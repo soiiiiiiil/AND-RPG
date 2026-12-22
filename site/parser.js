@@ -33,7 +33,7 @@ function parseData(cell) {
 //  - 파이몬: 서쪽의 왕관, 이백 군단의 행렬
 const FINAL = ['레비아탄', '레라지에', '레퀴엠', '가브리엘', '지옥사전', '삼총사', '파이몬'];
 const PAIMON_RE = /서쪽의 ?왕관|이백 ?군단의 ?행렬/;
-const STAR_CODES = new Set(['I0BX']);
+const STAR_CODES = new Set(['I09P', 'I0BZ', 'I0BX']);
 const plain = s => String(s || '').replace(/\|c[0-9a-fA-F]{8}|\|r/g, '');
 function calcFinal(rc, ia, equip, bag) {
   const clears = [rc[0] || 0, rc[1] || 0, rc[2] || 0, rc[3] || 0, (rc[4] || 0) + (rc[5] || 0)];
