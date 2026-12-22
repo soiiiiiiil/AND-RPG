@@ -19,6 +19,9 @@ button{padding:7px 14px;border:0;border-radius:6px;background:#5b6cf0;color:#fff
 .eq{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:6px}
 .it{background:var(--ib);color:#ddd;border-radius:4px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;min-height:20px}
 .it.e{opacity:.35}
+.bg{display:flex;gap:4px;margin-top:4px}
+.b{font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px;color:#fff}
+.b.cu{background:#8b1e2d}.b.gr{background:#b8860b}
 #m{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
 #m.on{display:flex}
 .box{background:var(--bg);border:1px solid var(--bd);width:100%;max-width:620px;max-height:88vh;overflow:auto;border-radius:10px;padding:12px 14px}
@@ -58,11 +61,12 @@ function card(c,i){
   const s=c.stats,sm=s.str===s.dex&&s.dex===s.int?'올스탯 '+k(s.str):'힘'+k(s.str)+' 민'+k(s.dex)+' 지'+k(s.int);
   return '<div class="c" data-i="'+i+'"><h3><span>'+esc(c.name)+'</span>'+(sus(c)?'<span class="bad" title="감시 의심 항목">⚠'+sus(c)+'</span>':'')+'</h3>'+
   '<div class="mut">'+color(c.hero&&c.hero.name)+'</div>'+
-  '<div>💰'+k(c.gold)+' · 🌳'+k(c.tree)+' · EXP '+k(c.exp)+'</div><div class="mut">'+sm+'</div>'+
+  '<div>💰'+k(c.gold)+' · 🌳'+k(c.tree)+'</div><div class="mut">'+sm+'</div>'+
+  '<div class="bg"><span class="b cu">저주 '+c.packs.Pv.pvCurse+'</span><span class="b gr">은총 '+c.packs.Pv.pvGrace+'</span></div>'+
   '<div class="eq">'+c.equip.map(chip).join('')+'</div></div>';
 }
 function tab(c,t){
-  if(t==='info')return [['영웅',color(c.hero&&c.hero.name)+' <span class="mut">'+esc(c.hero&&c.hero.code||'')+'</span>'],['골드',n(c.gold)],['나무',n(c.tree)],['목재',n(c.lumber)+' / '+n(c.lumber2)],['경험치',n(c.exp)],['힘',n(c.stats.str)],['민첩',n(c.stats.dex)],['지능',n(c.stats.int)],['저장 일시',esc(c.savedAt)]].map(r=>'<div class="row"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>').join('');
+  if(t==='info')return [['영웅',color(c.hero&&c.hero.name)+' <span class="mut">'+esc(c.hero&&c.hero.code||'')+'</span>'],['골드',n(c.gold)],['나무',n(c.tree)],['목재',n(c.lumber)+' / '+n(c.lumber2)],['경험치',n(c.exp)],['저주 단계',c.packs.Pv.pvCurse],['은총 단계',c.packs.Pv.pvGrace],['힘',n(c.stats.str)],['민첩',n(c.stats.dex)],['지능',n(c.stats.int)],['저장 일시',esc(c.savedAt)]].map(r=>'<div class="row"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>').join('');
   if(t==='gear')return '<b>장비</b><div class="g2">'+c.equip.map(chip).join('')+'</div><b>가방</b> <span class="mut">'+color(c.bagUnit&&c.bagUnit.name)+'</span><div class="g2">'+c.bag.map(chip).join('')+'</div>';
   if(t==='raid')return c.raids.map(r=>'<div class="row"><span>'+esc(r.name)+'</span><span>'+r.clears+'회</span></div>').join('');
   if(t==='watch')return c.watch.map(w=>'<div class="row"><span>'+esc(w.name)+'</span><span class="'+(w.state==='suspect'?'bad':w.state==='none'?'mut':'')+'">'+wlab(w)+'</span></div>').join('');
