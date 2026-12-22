@@ -26,6 +26,28 @@ function parseData(cell) {
   return JSON.parse('{' + t + '}');
 }
 
+
+// 최종 레이드: 레비아탄, 레라지에, 레퀴엠, 가브리엘, 지옥사전(가미긴 N/H), 파이몬 (진행 순서)
+// 파이몬은 클리어 횟수가 저장되지 않아서, 파이몬 보상 아이템(서쪽의 왕관, 이백 군단의 행렬) 보유로 추정합니다.
+const FINAL = ['레비아탄', '레라지에', '레퀴엠', '가브리엘', '지옥사전', '파이몬'];
+const PAIMON_RE = /서쪽의 ?왕관|이백 ?군단의 ?행렬/;
+const plain = s => String(s || '').replace(/\|c[0-9a-fA-F]{8}|\|r/g, '');
+function calcFinal(rc, ia, equip, bag) {
+  const clears = [rc[0] || 0, rc[1] || 0, rc[2] || 0, rc[3] || 0, (rc[4] || 0) + (rc[5] || 0)];
+  const byItem = [], byLog = [];
+  [...equip, ...bag].forEach(i => { if (i && i.name && PAIMON_RE.test(plain(i.name))) byItem.push(plain(i.name)); });
+  [14, 15].forEach(k => { if ((ia[k] || 0) > 0) byLog.push(WATCH[k]); });
+  const ev = byItem.length ? byItem : byLog; // 보유 아이템이 우선, 없으면 획득 기록으로 판단
+  const list = FINAL.map((name, i) => {
+    if (i === 4) return { name, clears: clears[4], cleared: clears[4] > 0, n: rc[4] || 0, h: rc[5] || 0 };
+    if (i < 4) return { name, clears: clears[i], cleared: clears[i] > 0 };
+    return { name, clears: null, cleared: ev.length > 0, inferred: true, evidence: [...new Set(ev)] };
+  });
+  let top = null;
+  list.forEach(r => { if (r.cleared) top = r.name; });
+  return { list, top };
+}
+
 function toCharacter(name, raw, savedAt) {
   const equip = [], bag = [];
   for (let i = 1; i <= 6; i++) {
@@ -46,6 +68,7 @@ function toCharacter(name, raw, savedAt) {
     stats: { str: raw.heroStr, dex: raw.heroDex, int: raw.heroInt },
     equip, bagUnit: entry(raw.bag, units, 0), bag, packs,
     raids: RAIDS.map((n, i) => ({ name: n, clears: rc[i] || 0 })),
+    finalRaid: calcFinal(rc, ia, equip, bag),
     // Ia 값: 0=없음, 1=기록 이전 보유, 9999=획득 기록 없음(의심), 그 외=획득 월일(MMDD)
     watch: WATCH.map((n, i) => {
       const v = ia[i] || 0;
@@ -74,4 +97,6 @@ function parseLogResult(html) {
   return out;
 }
 
+
 module.exports = { parseLogResult, rawcode };
+
