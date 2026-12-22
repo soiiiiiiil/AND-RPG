@@ -79,9 +79,9 @@ function tab(c,t){
   if(t==='info')return [['영웅',color(c.hero&&c.hero.name)+' <span class="mut">'+esc(c.hero&&c.hero.code||'')+'</span>'],['골드',n(c.gold)],['나무',n(c.tree)],['목재',n(c.lumber)+' / '+n(c.lumber2)],['경험치',n(c.exp)],['저주 단계',c.packs.Pv.pvCurse],['은총 단계',c.packs.Pv.pvGrace],['힘',n(c.stats.str)],['민첩',n(c.stats.dex)],['지능',n(c.stats.int)],['저장 일시',esc(c.savedAt)]].map(r=>'<div class="row"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>').join('');
   if(t==='gear')return '<b>장비</b><div class="g2">'+c.equip.map(chip).join('')+'</div><b>가방</b> <span class="mut">'+color(c.bagUnit&&c.bagUnit.name)+'</span><div class="g2">'+c.bag.map(chip).join('')+'</div>';
   if(t==='final'){const f=c.finalRaid;return f.list.map(r=>{
-    const st=r.name==='지옥사전'?(r.cleared?'N '+r.n+'회 · H '+r.h+'회':'기록 없음'):r.inferred?(r.cleared?'클리어 추정 <span class="mut">('+esc(r.evidence.join(', '))+')</span>':'기록 없음'):(r.cleared?'클리어 '+r.clears+'회':'기록 없음');
+    const st=r.name==='지옥사전'?(r.cleared?'N '+r.n+'회 · H '+r.h+'회':'기록 없음'):r.inferred?(r.cleared?esc(r.verb)+' 추정 <span class="mut">('+esc(r.evidence.join(', '))+')</span>':'기록 없음'):(r.cleared?'클리어 '+r.clears+'회':'기록 없음');
     return '<div class="row'+(r.name===f.top?' top':'')+'"><span>'+(r.name===f.top?'★ ':'')+esc(r.name)+'</span><span class="'+(r.cleared?'':'mut')+'">'+st+'</span></div>';
-  }).join('')+'<p class="mut">파이몬은 클리어 횟수가 저장되지 않아 보상 아이템 보유로 추정합니다. 지옥사전은 가미긴 N/H 기록입니다.</p>'}
+  }).join('')+'<p class="mut">삼총사·파이몬은 클리어 횟수가 저장되지 않아 관련 아이템 보유로 추정합니다. 지옥사전은 가미긴 N/H 기록입니다.</p>'}
   if(t==='raid')return c.raids.map(r=>'<div class="row"><span>'+esc(r.name)+'</span><span>'+r.clears+'회</span></div>').join('');
   if(t==='watch')return c.watch.map(w=>'<div class="row"><span>'+esc(w.name)+'</span><span class="'+(w.state==='suspect'?'bad':w.state==='none'?'mut':'')+'">'+wlab(w)+'</span></div>').join('');
   if(t==='log')return c.log.length?c.log.map(l=>'<div class="row"><span>'+(l.raw?esc(l.raw):color(l.item)+' <span class="mut">← '+color(l.source)+'</span>')+'</span><span class="mut">'+esc(l.date||'')+'</span></div>').join(''):'<span class="mut">기록 없음</span>';
@@ -109,4 +109,3 @@ document.getElementById('f').addEventListener('submit',async e=>{
   }catch(err){out.innerHTML='<p class="bad">'+esc(err.message)+'</p>'}
 });
 </script></main></body></html>
-
