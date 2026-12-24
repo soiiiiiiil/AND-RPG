@@ -15,6 +15,7 @@ h1{font-size:18px;margin:4px 0 10px}
 form{display:flex;gap:6px;margin-bottom:10px}
 input{flex:1;padding:7px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg)}
 button{padding:7px 14px;border:0;border-radius:6px;background:#5b6cf0;color:#fff;cursor:pointer}
+select{padding:7px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg);max-width:170px}
 .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -42,8 +43,9 @@ button{padding:7px 14px;border:0;border-radius:6px;background:#5b6cf0;color:#fff
 .g2{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px;margin-bottom:8px}
 pre{white-space:pre-wrap;margin:0}
 </style></head><body><main>
-<h1>캐릭터 조회 by.메로나</h1>
-<form id="f"><input id="q" placeholder="닉네임" autocomplete="off"><button>검색</button></form>
+<h1>캐릭터 조회</h1>
+<form id="f"><input id="q" placeholder="닉네임" autocomplete="off"><button>검색</button>
+<select id="fl" title="최종레이드 필터"><option value="">최종레이드: 전체</option><option>레비아탄</option><option>레라지에</option><option>레퀴엠</option><option>가브리엘</option><option>지옥사전</option><option>삼총사</option><option>파이몬</option><option value="__none">기록 없음</option></select></form>
 <div id="out"></div>
 <div id="m"><div class="box" id="box"></div></div>
 <script>
@@ -79,9 +81,9 @@ function tab(c,t){
   if(t==='info')return [['영웅',color(c.hero&&c.hero.name)+' <span class="mut">'+esc(c.hero&&c.hero.code||'')+'</span>'],['골드',n(c.gold)],['나무',n(c.tree)],['목재',n(c.lumber)+' / '+n(c.lumber2)],['경험치',n(c.exp)],['저주 단계',c.packs.Pv.pvCurse],['은총 단계',c.packs.Pv.pvGrace],['힘',n(c.stats.str)],['민첩',n(c.stats.dex)],['지능',n(c.stats.int)],['저장 일시',esc(c.savedAt)]].map(r=>'<div class="row"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>').join('');
   if(t==='gear')return '<b>장비</b><div class="g2">'+c.equip.map(chip).join('')+'</div><b>가방</b> <span class="mut">'+color(c.bagUnit&&c.bagUnit.name)+'</span><div class="g2">'+c.bag.map(chip).join('')+'</div>';
   if(t==='final'){const f=c.finalRaid;return f.list.map(r=>{
-    const st=r.name==='지옥사전'?(r.cleared?'N '+r.n+'회 · H '+r.h+'회':'기록 없음'):r.inferred?(r.cleared?esc(r.verb)+' 추정 <span class="mut">('+esc(r.evidence.join(', '))+')</span>':'기록 없음'):(r.cleared?'클리어 '+r.clears+'회':'기록 없음');
+    const st=r.rule?((r.cleared?'조건 충족':'미충족')+' <span class="mut">(전능한 별의 편린 '+(r.star?'✓':'✕')+' · 에고 '+r.egoMax+'/'+r.egoGoal+')</span>'):r.name==='지옥사전'?(r.cleared?'N '+r.n+'회 · H '+r.h+'회':'기록 없음'):r.inferred?(r.cleared?esc(r.verb)+' 추정 <span class="mut">('+esc(r.evidence.join(', '))+')</span>':'기록 없음'):(r.cleared?'클리어 '+r.clears+'회':'기록 없음');
     return '<div class="row'+(r.name===f.top?' top':'')+'"><span>'+(r.name===f.top?'★ ':'')+esc(r.name)+'</span><span class="'+(r.cleared?'':'mut')+'">'+st+'</span></div>';
-  }).join('')+'<p class="mut">삼총사·파이몬은 클리어 횟수가 저장되지 않아 관련 아이템 보유로 추정합니다. 지옥사전은 가미긴 N/H 기록입니다.</p>'}
+  }).join('')+'<p class="mut">삼총사는 전능한 별의 편린 보유 + 에고 20강화 기준, 파이몬은 보상 아이템 보유로 추정합니다. 지옥사전은 가미긴 N/H 기록입니다.</p>'}
   if(t==='raid')return c.raids.map(r=>'<div class="row"><span>'+esc(r.name)+'</span><span>'+r.clears+'회</span></div>').join('');
   if(t==='watch')return c.watch.map(w=>'<div class="row"><span>'+esc(w.name)+'</span><span class="'+(w.state==='suspect'?'bad':w.state==='none'?'mut':'')+'">'+wlab(w)+'</span></div>').join('');
   if(t==='log')return c.log.length?c.log.map(l=>'<div class="row"><span>'+(l.raw?esc(l.raw):color(l.item)+' <span class="mut">← '+color(l.source)+'</span>')+'</span><span class="mut">'+esc(l.date||'')+'</span></div>').join(''):'<span class="mut">기록 없음</span>';
@@ -98,6 +100,12 @@ out.addEventListener('click',e=>{const el=e.target.closest('.c[data-i]');if(el)s
 box.addEventListener('click',e=>{if(e.target.id==='x')M.classList.remove('on');const t=e.target.dataset.t;if(t)show(cur,t)});
 M.addEventListener('click',e=>{if(e.target===M)M.classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')M.classList.remove('on')});
+function view(){
+  const v=document.getElementById('fl').value;
+  const idx=chars.map((c,i)=>i).filter(i=>{const c=chars[i];if(c.error||!v)return true;const t=c.finalRaid&&c.finalRaid.top;return v==='__none'?!t:t===v});
+  out.innerHTML=!chars.length?'<p class="mut">캐릭터를 찾지 못했습니다.</p>':idx.length?'<div class="grid">'+idx.map(i=>card(chars[i],i)).join('')+'</div>':'<p class="mut">선택한 최종레이드에 해당하는 캐릭터가 없습니다.</p>';
+}
+document.getElementById('fl').addEventListener('change',view);
 document.getElementById('f').addEventListener('submit',async e=>{
   e.preventDefault();const q=document.getElementById('q').value.trim();if(!q)return;
   out.textContent='불러오는 중...';
@@ -105,7 +113,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
     const r=await fetch('/api/user?nick='+encodeURIComponent(q));const d=await r.json();
     if(!r.ok)throw new Error(d.error||'오류');
     chars=d.characters;
-    out.innerHTML=chars.length?'<div class="grid">'+chars.map(card).join('')+'</div>':'<p class="mut">캐릭터를 찾지 못했습니다.</p>';
+    view();
   }catch(err){out.innerHTML='<p class="bad">'+esc(err.message)+'</p>'}
 });
 </script></main></body></html>
