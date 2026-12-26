@@ -1,7 +1,6 @@
 const cheerio = require('cheerio');
 const items = require('./data/items.json');
 const units = require('./data/units.json');
-const ENCH = require('./data/enchants.json');
 
 const PACKS = {
   Ge: ['geBook','geMask1','geMask2','geMask3'],
@@ -60,18 +59,8 @@ function calcFinal(rc, ia, equip, bag) {
 }
 
 
-// 별의 주시(인챈트 도감): Ge 필드 = geBook(1=해금), geMask1(1~30번), geMask2(31~60번), geMask3(61~71번)
-// 인챈트 번호 i의 비트 = 2^((i-1)%30)
-const GE_COUNT = 71;
-function calcGaze(ge) {
-  const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
-  const list = [];
-  for (let i = 1; i <= GE_COUNT; i++) {
-    const word = i > 60 ? 2 : Math.floor((i - 1) / 30);
-    if (((m[word] >>> ((i - 1) % 30)) & 1) === 1) list.push({ idx: i, ...(ENCH[i] || { tag: '#' + i, desc: '' }) });
-  }
-  return { unlocked: ge.geBook === 1, count: list.length, total: GE_COUNT, list };
-}
+// 별의 주시(인챈트 도감): Ge 필드의 첫 값 geBook이 1이면 보유(해금) 상태
+function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
 
 function toCharacter(name, raw, savedAt) {
   const equip = [], bag = [];
@@ -123,7 +112,5 @@ function parseLogResult(html) {
   return out;
 }
 
-
-module.exports = { parseLogResult, rawcode };
 
 module.exports = { parseLogResult, rawcode };
