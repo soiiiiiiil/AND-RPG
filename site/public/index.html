@@ -66,8 +66,8 @@ const plain=s=>String(s||'').replace(/\|c[0-9a-fA-F]{8}|\|r/g,'');
 const n=v=>Number(v||0).toLocaleString();
 const k=v=>{v=Number(v||0);const f=(x,u)=>(x.toFixed(1).replace(/\.0$/,''))+u;return v>=1e8?f(v/1e8,'억'):v>=1e4?f(v/1e4,'만'):String(v)};
 const chip=i=>'<div class="it'+(i?'':' e')+'" title="'+(i?esc(plain(i.name||i.code)):'')+'">'+(i?color(i.name||i.code)+(i.charges?' ×'+i.charges:''):'-')+'</div>';
-const gz=c=>{const g=c.starGaze;return g?'<span class="sg'+(g.unlocked?'':' off')+'">별의 주시 '+(g.unlocked?'보유중':'미보유')+'</span>':''};
-const gazeHtml=c=>{const g=c.starGaze;return g?'<div class="row" style="margin-top:10px"><span>별의 주시</span><span class="'+(g.unlocked?'':'mut')+'">'+(g.unlocked?'보유중':'미보유')+'</span></div>':''};
+const gz=c=>c.starGaze&&c.starGaze.unlocked?'<span class="sg">별의 주시 보유중</span>':'';
+const gazeHtml=c=>c.starGaze&&c.starGaze.unlocked?'<div class="row" style="margin-top:10px"><span>별의 주시</span><span>보유중</span></div>':'';
 const sus=c=>c.watch.filter(w=>w.state==='suspect').length;
 const wlab=w=>w.state==='date'?String(w.value).padStart(4,'0').replace(/(..)(..)/,'$1/$2 획득'):{none:'없음',legacy:'기록 이전 보유',suspect:'획득 기록 없음(의심)'}[w.state];
 
