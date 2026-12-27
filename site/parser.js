@@ -1,6 +1,7 @@
 const cheerio = require('cheerio');
 const items = require('./data/items.json');
 const units = require('./data/units.json');
+const JOB = require('./data/jobenchants.json');
 
 const PACKS = {
   Ge: ['geBook','geMask1','geMask2','geMask3'],
@@ -62,6 +63,17 @@ function calcFinal(rc, ia, equip, bag) {
 // 별의 주시(인챈트 도감): Ge 필드의 첫 값 geBook이 1이면 보유(해금) 상태
 function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
 
+// 직업 인챈트: 영웅(직업)이 쓰는 무기 계열마다 인챈트 무기 4종. 도감(Ge 마스크)에 등록됐거나 지금 소지 중이면 보유.
+// 인챈트 번호 i의 비트 = 2^((i-1)%30) (1~30: geMask1, 31~60: geMask2, 61~71: geMask3)
+function calcJob(heroCode, ge, held) {
+  const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
+  const reg = i => ((m[i > 60 ? 2 : Math.floor((i - 1) / 30)] >>> ((i - 1) % 30)) & 1) === 1;
+  return (JOB.heroPools[heroCode] || []).map(pl => {
+    const g = JOB.pools[pl];
+    return { weapon: g.weapon, items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) })) };
+  });
+}
+
 function toCharacter(name, raw, savedAt) {
   const equip = [], bag = [];
   for (let i = 1; i <= 6; i++) {
@@ -84,6 +96,7 @@ function toCharacter(name, raw, savedAt) {
     raids: RAIDS.map((n, i) => ({ name: n, clears: rc[i] || 0 })),
     finalRaid: calcFinal(rc, ia, equip, bag),
     starGaze: calcGaze(packs.Ge),
+    jobEnchants: calcJob(rawcode(raw.hero), packs.Ge, new Set([...equip, ...bag].filter(Boolean).map(i => i.code))),
     // Ia 값: 0=없음, 1=기록 이전 보유, 9999=획득 기록 없음(의심), 그 외=획득 월일(MMDD)
     watch: WATCH.map((n, i) => {
       const v = ia[i] || 0;
