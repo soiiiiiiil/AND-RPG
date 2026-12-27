@@ -68,10 +68,19 @@ function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
 function calcJob(heroCode, ge, held) {
   const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
   const reg = i => ((m[i > 60 ? 2 : Math.floor((i - 1) / 30)] >>> ((i - 1) % 30)) & 1) === 1;
-  return (JOB.heroPools[heroCode] || []).map(pl => {
+  const groups = (JOB.heroPools[heroCode] || []).map(pl => {
     const g = JOB.pools[pl];
     return { weapon: g.weapon, items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) })) };
   });
+  // 공통 특수 인챈트: 아이템 코드 보유 여부로 표시
+  const special = [
+    { code: 'I06Z', name: '순수 선·악' },
+    { code: 'I08P', name: '혼돈 (사력)' },
+    { code: 'I08R', name: '종말 (마력)' },
+    { code: 'I08Q', name: '공허 (무력)' }
+  ];
+  groups.push({ weapon: '공통 인챈트', items: special.map(e => ({ name: e.name, owned: held.has(e.code) })) });
+  return groups;
 }
 
 function toCharacter(name, raw, savedAt) {
@@ -127,3 +136,4 @@ function parseLogResult(html) {
 
 
 module.exports = { parseLogResult, rawcode };
+
