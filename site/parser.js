@@ -65,17 +65,19 @@ function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
 
 // 직업 인챈트: 영웅(직업)이 쓰는 무기 계열마다 인챈트 무기 4종. 도감(Ge 마스크)에 등록됐거나 지금 소지 중이면 보유.
 // 인챈트 번호 i의 비트 = 2^((i-1)%30) (1~30: geMask1, 31~60: geMask2, 61~71: geMask3)
-function calcJob(heroCode, ge, held) {
+function calcJob(heroCode, heroName, ge, held) {
   const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
   const reg = i => ((m[i > 60 ? 2 : Math.floor((i - 1) / 30)] >>> ((i - 1) % 30)) & 1) === 1;
   const groups = (JOB.heroPools[heroCode] || []).map(pl => {
     const g = JOB.pools[pl];
     return { weapon: g.weapon, items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) })) };
   });
-  // 특수 인챈트 4종은 보유 여부와 관계없이 항상 표시
-  // 순수=선악, 사력=오메가, 무력=오리진, 마력=아이온
+  // 순수 인챈트는 순수 선/순수 악 직업 정보에서만 표시
+  // 사력=오메가, 무력=오리진, 마력=아이온은 모든 직업 정보에서 표시
+  const heroLabel = plain(heroName).replace(/\s+/g, '');
+  const isPureHero = heroLabel.includes('순수선') || heroLabel.includes('순수악');
   const special = [
-    { weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } },
+    ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : []),
     { weapon: '사력', pool: '19' }, // [오메가]
     { weapon: '무력', pool: '18' }, // [오리진]
     { weapon: '마력', pool: '17' }  // [아이온]
@@ -119,7 +121,7 @@ function toCharacter(name, raw, savedAt) {
     raids: RAIDS.map((n, i) => ({ name: n, clears: rc[i] || 0 })),
     finalRaid: calcFinal(rc, ia, equip, bag),
     starGaze: calcGaze(packs.Ge),
-    jobEnchants: calcJob(rawcode(raw.hero), packs.Ge, new Set([...equip, ...bag].filter(Boolean).map(i => i.code))),
+    jobEnchants: calcJob(rawcode(raw.hero), units[rawcode(raw.hero)] || '', packs.Ge, new Set([...equip, ...bag].filter(Boolean).map(i => i.code))),
     // Ia 값: 0=없음, 1=기록 이전 보유, 9999=획득 기록 없음(의심), 그 외=획득 월일(MMDD)
     watch: WATCH.map((n, i) => {
       const v = ia[i] || 0;
