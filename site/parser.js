@@ -53,8 +53,8 @@ function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
 function calcJob(heroCode, heroName, ge, held) {
   const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
   const reg = i => ((m[i > 60 ? 2 : Math.floor((i - 1) / 30)] >>> ((i - 1) % 30)) & 1) === 1;
-  const heroLabel = plain(heroName).replace(/\s+/g, '');
-  const isPureHero = heroLabel.includes('순수선') || heroLabel.includes('순수악');
+  const PURE_HERO_CODES = new Set(['O01P', 'O01Q', 'O01R', 'O01S', 'O01X', 'O01Y']);
+  const isPureHero = PURE_HERO_CODES.has(heroCode);
   const groups = (JOB.heroPools[heroCode] || []).map(pl => {
     const g = JOB.pools[pl];
     return {
@@ -64,13 +64,14 @@ function calcJob(heroCode, heroName, ge, held) {
         .map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) }))
     };
   });
-  // 순수 선/순수 악만 순수 인챈트 표시
-  // 오메가(IPO2), 오리진(IPO1) 보유 시에만 해당 인챈트 4종 표시
+  // 순수 선/순수 악 직업에만 순수 인챈트를 표시한다.
+  // 오리진(IPO1)과 오메가(IPO2)는 해당 보유 아이템이 있을 때만 4종 인챈트를 표시한다.
+  // 사력·무력·마력은 별도 인챈트 종류로 표시하지 않는다.
   const special = [
     ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : []),
-    ...(held.has('IPO2') ? [{ weapon: '사력', pool: '19' }] : []),
-    ...(held.has('IPO1') ? [{ weapon: '무력', pool: '18' }] : []),
-    ];
+    ...(held.has('IPO1') ? [{ weapon: '오리진', pool: '18' }] : []),
+    ...(held.has('IPO2') ? [{ weapon: '오메가', pool: '19' }] : [])
+  ];
   for (const s of special) {
     if (s.item) {
       groups.push({
@@ -81,7 +82,7 @@ function calcJob(heroCode, heroName, ge, held) {
     }
     const g = JOB.pools[s.pool];
     groups.push({
-      weapon: s.weapon + ' (' + g.weapon + ')',
+      weapon: g.weapon,
       items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) }))
     });
   }
