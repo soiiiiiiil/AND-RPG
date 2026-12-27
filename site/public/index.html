@@ -89,7 +89,7 @@ function tab(c,t){
   if(t==='final'){const f=c.finalRaid;return f.list.map(r=>{
     const st=r.rule?((r.cleared?'조건 충족':'미충족')+' <span class="mut">(전능한 별의 편린 '+(r.star?'✓':'✕')+' · 에고 '+r.egoMax+'/'+r.egoGoal+')</span>'):r.name==='지옥사전'?(r.cleared?'N '+r.n+'회 · H '+r.h+'회':'기록 없음'):r.inferred?(r.cleared?esc(r.verb)+' 추정 <span class="mut">('+esc(r.evidence.join(', '))+')</span>':'기록 없음'):(r.cleared?'클리어 '+r.clears+'회':'기록 없음');
     return '<div class="row'+(r.name===f.top?' top':'')+'"><span>'+(r.name===f.top?'★ ':'')+esc(r.name)+'</span><span class="'+(r.cleared?'':'mut')+'">'+st+'</span></div>';
-  }).join('')+gazeHtml(c)+'<p class="mut">삼총사는 전능한 별의 편린 보유 + 에고 20강화 기준, 파이몬은 보상 아이템 보유로 추정합니다. 지옥사전은 가미긴 N/H 기록입니다.</p>'}
+  }).join('')+gazeHtml(c)+'<p class="mut">Sibal.</p>'}
   if(t==='raid')return c.raids.map(r=>'<div class="row"><span>'+esc(r.name)+'</span><span>'+r.clears+'회</span></div>').join('');
   if(t==='watch')return c.watch.map(w=>'<div class="row"><span>'+esc(w.name)+'</span><span class="'+(w.state==='suspect'?'bad':w.state==='none'?'mut':'')+'">'+wlab(w)+'</span></div>').join('');
   if(t==='log')return c.log.length?c.log.map(l=>'<div class="row"><span>'+(l.raw?esc(l.raw):color(l.item)+' <span class="mut">← '+color(l.source)+'</span>')+'</span><span class="mut">'+esc(l.date||'')+'</span></div>').join(''):'<span class="mut">기록 없음</span>';
