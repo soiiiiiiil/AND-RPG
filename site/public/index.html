@@ -76,7 +76,7 @@ const wlab=w=>w.state==='date'?String(w.value).padStart(4,'0').replace(/(..)(..)
 
 function card(c,i){
   if(c.error)return '<div class="c bad">'+esc(c.name)+': '+esc(c.error)+'</div>';
-  const s=c.stats,sm=s.str===s.dex&&s.dex===s.int?'올스탯 '+k(s.str):'힘'+k(s.str)+' 민'+k(s.dex)+' 지'+k(s.int);
+  const s=c.stats,sm=s.str===s.dex&&s.dex===s.int?'올스탯 '+k(s.str):'무력'+k(s.str)+' 사력'+k(s.dex)+' 마력'+k(s.int);
   return '<div class="c" data-i="'+i+'"><h3><span>'+esc(c.name)+'</span>'+(sus(c)?'<span class="bad" title="감시 의심 항목">⚠'+sus(c)+'</span>':'')+'</h3>'+
   '<div class="t2"><div class="l"><div class="mut">'+color(c.hero&&c.hero.name)+'</div>'+
   '<div>💰'+k(c.gold)+' · 🌳'+k(c.tree)+'</div><div class="mut">'+sm+'</div></div>'+'<div class="fr">'+(c.finalRaid.top?'최종레이드<b>'+esc(c.finalRaid.top)+'</b>':'')+gz(c)+'</div>'+'</div>'+
