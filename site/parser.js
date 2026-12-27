@@ -72,14 +72,21 @@ function calcJob(heroCode, ge, held) {
     const g = JOB.pools[pl];
     return { weapon: g.weapon, items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) })) };
   });
-  // 공통 특수 인챈트: 아이템 코드 보유 여부로 표시
+  // 지혜의 정수 보유 종류에 맞는 특수 인챈트만 표시
+  // 사력=혼돈, 마력=종말, 무력=공허
   const special = [
-    { code: 'I06Z', name: '순수 선·악' },
-    { code: 'I08P', name: '혼돈 (사력)' },
-    { code: 'I08R', name: '종말 (마력)' },
-    { code: 'I08Q', name: '공허 (무력)' }
+    { required: 'I04D', pool: '2' }, // [지혜의 정수] 사력
+    { required: 'I04F', pool: '3' }, // [지혜의 정수] 마력
+    { required: 'I04C', pool: '1' }  // [지혜의 정수] 무력
   ];
-  groups.push({ weapon: '공통 인챈트', items: special.map(e => ({ name: e.name, owned: held.has(e.code) })) });
+  for (const s of special) {
+    if (!held.has(s.required)) continue;
+    const g = JOB.pools[s.pool];
+    groups.push({
+      weapon: g.weapon,
+      items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) }))
+    });
+  }
   return groups;
 }
 
