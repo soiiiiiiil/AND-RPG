@@ -72,18 +72,25 @@ function calcJob(heroCode, ge, held) {
     const g = JOB.pools[pl];
     return { weapon: g.weapon, items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) })) };
   });
-  // 지혜의 정수 보유 종류에 맞는 특수 인챈트만 표시
-  // 사력=혼돈, 마력=종말, 무력=공허
+  // 특수 인챈트 4종은 보유 여부와 관계없이 항상 표시
+  // 순수=선악, 사력=오메가, 무력=오리진, 마력=아이온
   const special = [
-    { required: 'I04D', pool: '2' }, // [지혜의 정수] 사력
-    { required: 'I04F', pool: '3' }, // [지혜의 정수] 마력
-    { required: 'I04C', pool: '1' }  // [지혜의 정수] 무력
+    { weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } },
+    { weapon: '사력', pool: '19' }, // [오메가]
+    { weapon: '무력', pool: '18' }, // [오리진]
+    { weapon: '마력', pool: '17' }  // [아이온]
   ];
   for (const s of special) {
-    if (!held.has(s.required)) continue;
+    if (s.item) {
+      groups.push({
+        weapon: s.weapon,
+        items: [{ name: s.item.name, owned: held.has(s.item.code) }]
+      });
+      continue;
+    }
     const g = JOB.pools[s.pool];
     groups.push({
-      weapon: g.weapon,
+      weapon: s.weapon + ' (' + g.weapon + ')',
       items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) }))
     });
   }
@@ -143,4 +150,3 @@ function parseLogResult(html) {
 
 
 module.exports = { parseLogResult, rawcode };
-
