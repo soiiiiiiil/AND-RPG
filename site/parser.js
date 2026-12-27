@@ -72,12 +72,14 @@ function calcJob(heroCode, heroName, ge, held) {
     const g = JOB.pools[pl];
     return { weapon: g.weapon, items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) })) };
   });
-  // 순수 인챈트는 순수 선/순수 악 직업 정보에서만 표시
+    // 순수 인챈트는 순수 선(OZ01), 순수 악(OZ02) 직업에서만 표시
   // 사력=오메가, 무력=오리진, 마력=아이온은 모든 직업 정보에서 표시
-  const heroLabel = plain(heroName).replace(/\s+/g, '');
-  const isPureHero = heroLabel.includes('순수선') || heroLabel.includes('순수악');
+  const isPureHero = heroCode === 'OZ01' || heroCode === 'OZ02';
+
   const special = [
-    ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : []),
+    ...(isPureHero
+      ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }]
+      : []),
     { weapon: '사력', pool: '19' }, // [오메가]
     { weapon: '무력', pool: '18' }, // [오리진]
     { weapon: '마력', pool: '17' }  // [아이온]
