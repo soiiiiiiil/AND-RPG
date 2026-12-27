@@ -64,13 +64,14 @@ function calcJob(heroCode, heroName, ge, held) {
         .map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) }))
     };
   });
-  // 순수 선/순수 악 직업에만 순수 인챈트를 표시한다.
-  // 오리진(IPO1)과 오메가(IPO2)는 해당 보유 아이템이 있을 때만 4종 인챈트를 표시한다.
-  // 사력·무력·마력은 별도 인챈트 종류로 표시하지 않는다.
+  const ORIGIN_CODES = new Set(['IS01', 'IS02', 'IS03', 'IS04']);
+  const OMEGA_CODES = new Set(['ID01', 'ID02', 'ID03', 'ID04']);
+  const hasOrigin = held.has('IPO1') || [...ORIGIN_CODES].some(code => held.has(code));
+  const hasOmega = held.has('IPO2') || [...OMEGA_CODES].some(code => held.has(code));
   const special = [
     ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : []),
-    ...(held.has('IPO1') ? [{ weapon: '오리진', pool: '18' }] : []),
-    ...(held.has('IPO2') ? [{ weapon: '오메가', pool: '19' }] : [])
+    ...(hasOrigin ? [{ weapon: '오리진', pool: '18' }] : []),
+    ...(hasOmega ? [{ weapon: '오메가', pool: '19' }] : [])
   ];
   for (const s of special) {
     if (s.item) {
