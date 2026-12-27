@@ -1,8 +1,8 @@
+
 const cheerio = require('cheerio');
 const items = require('./data/items.json');
 const units = require('./data/units.json');
 const JOB = require('./data/jobenchants.json');
-
 const PACKS = {
   Ge: ['geBook','geMask1','geMask2','geMask3'],
   Pv: ['pvCurse','pvGrace','pvProf','pvUnlock','pvEss'],
@@ -10,28 +10,18 @@ const PACKS = {
   Pl: ['pvRuns','pvClears','pvBoss','pvRift','pvStoneGet','pvProfGet','pvEssGet','pvTry','pvOk','pvEssC','pvFailC','pvFailG'],
 };
 const RAIDS = ['레비아탄','레라지에','레퀴엠','가브리엘','가미긴N','가미긴H'];
-// 맵의 감시(Watch) 대상 아이템 16종, Ia 배열 순서와 동일
-const WATCH = ['[축복]레비아탄','[가호]부서진신념','[공허]','[혼돈]','[종말]','[대재앙]레라지에','[은총]로레이','[축복]대재앙',
-  '레퀴엠-타락한선율','[가호]어린이그드라실','[은총]서익','별들의편린','지옥사전-전','[가호]타천사가미진','[가호]서쪽의왕관','[은총]이백군단의행렬'];
-
+const WATCH = ['[축복]레비아탄','[가호]부서진신념','[공허]','[혼돈]','[종말]','[대재앙]레라지에','[은총]로레이','[축복]대재앙','레퀴엠-타락한선율','[가호]어린이그드라실','[은총]서익','별들의편린','지옥사전-전','[가호]타천사가미진','[가호]서쪽의왕관','[은총]이백군단의행렬'];
 const rawcode = n => (n ? Buffer.from([n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]).toString('latin1') : null);
 const nums = s => String(s || '').split(',').map(Number);
 const entry = (n, db, charges) => {
   const code = rawcode(n);
   return code ? { code, name: db[code] || null, charges } : null;
 };
-
 function parseData(cell) {
   cell.find('br').replaceWith('\n');
   const t = cell.text().trim().replace(/,\s*$/, '');
   return JSON.parse('{' + t + '}');
 }
-
-
-// 최종 레이드: 레비아탄, 레라지에, 레퀴엠, 가브리엘, 지옥사전(가미긴 N/H), 삼총사, 파이몬 (진행 순서)
-//  - 삼총사: 전능한 별의 편린(I0BX) 보유 + 에고 20강화(에고 계열 무기 20스택) 를 둘 다 충족
-//    에고 계열 = [에고] 사력/무력/마력/묵시록의 파편/아바돈/하르마게돈 + 20스택까지 올라가는 [혼돈]/[공허]/[종말]
-//  - 파이몬: 클리어 횟수가 저장되지 않아 서쪽의 왕관, 이백 군단의 행렬 보유로 추정
 const FINAL = ['레비아탄', '레라지에', '레퀴엠', '가브리엘', '지옥사전', '삼총사', '파이몬'];
 const PAIMON_RE = /서쪽의 ?왕관|이백 ?군단의 ?행렬/;
 const STAR_CODE = 'I0BX';
@@ -58,38 +48,28 @@ function calcFinal(rc, ia, equip, bag) {
   list.forEach(r => { if (r.cleared) top = r.name; });
   return { list, top };
 }
-
-
-// 별의 주시(인챈트 도감): Ge 필드의 첫 값 geBook이 1이면 보유(해금) 상태
 function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
-
-// 직업 인챈트: 영웅(직업)이 쓰는 무기 계열마다 인챈트 무기 4종. 도감(Ge 마스크)에 등록됐거나 지금 소지 중이면 보유.
-// 인챈트 번호 i의 비트 = 2^((i-1)%30) (1~30: geMask1, 31~60: geMask2, 61~71: geMask3)
 function calcJob(heroCode, heroName, ge, held) {
   const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
   const reg = i => ((m[i > 60 ? 2 : Math.floor((i - 1) / 30)] >>> ((i - 1) % 30)) & 1) === 1;
+  const heroLabel = plain(heroName).replace(/\s+/g, '');
+  const isPureHero = heroLabel.includes('순수선') || heroLabel.includes('순수악');
   const groups = (JOB.heroPools[heroCode] || []).map(pl => {
     const g = JOB.pools[pl];
-    return { weapon: g.weapon, items: g.enchants.map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) })) };
+    return {
+      weapon: g.weapon,
+      items: g.enchants.filter(e => e.code !== 'I06Z').map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) }))
+    };
   });
-    // 순수 인챈트는 순수 선(OZ01), 순수 악(OZ02) 직업에서만 표시
-  // 사력=오메가, 무력=오리진, 마력=아이온은 모든 직업 정보에서 표시
-  const isPureHero = heroCode === 'OZ01' || heroCode === 'OZ02';
-
   const special = [
-    ...(isPureHero
-      ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }]
-      : []),
-    { weapon: '사력', pool: '19' }, // [오메가]
-    { weapon: '무력', pool: '18' }, // [오리진]
-    { weapon: '마력', pool: '17' }  // [아이온]
+    ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : []),
+    { weapon: '사력', pool: '19' },
+    { weapon: '무력', pool: '18' },
+    { weapon: '마력', pool: '17' }
   ];
   for (const s of special) {
     if (s.item) {
-      groups.push({
-        weapon: s.weapon,
-        items: [{ name: s.item.name, owned: held.has(s.item.code) }]
-      });
+      groups.push({ weapon: s.weapon, items: [{ name: s.item.name, owned: held.has(s.item.code) }] });
       continue;
     }
     const g = JOB.pools[s.pool];
@@ -100,7 +80,6 @@ function calcJob(heroCode, heroName, ge, held) {
   }
   return groups;
 }
-
 function toCharacter(name, raw, savedAt) {
   const equip = [], bag = [];
   for (let i = 1; i <= 6; i++) {
@@ -124,7 +103,6 @@ function toCharacter(name, raw, savedAt) {
     finalRaid: calcFinal(rc, ia, equip, bag),
     starGaze: calcGaze(packs.Ge),
     jobEnchants: calcJob(rawcode(raw.hero), units[rawcode(raw.hero)] || '', packs.Ge, new Set([...equip, ...bag].filter(Boolean).map(i => i.code))),
-    // Ia 값: 0=없음, 1=기록 이전 보유, 9999=획득 기록 없음(의심), 그 외=획득 월일(MMDD)
     watch: WATCH.map((n, i) => {
       const v = ia[i] || 0;
       return { name: n, value: v, state: v === 0 ? 'none' : v === 1 ? 'legacy' : v === 9999 ? 'suspect' : 'date' };
@@ -135,7 +113,6 @@ function toCharacter(name, raw, savedAt) {
     }),
   };
 }
-
 function parseLogResult(html) {
   const $ = cheerio.load(html);
   const out = [];
@@ -151,6 +128,4 @@ function parseLogResult(html) {
   });
   return out;
 }
-
-
 module.exports = { parseLogResult, rawcode };
