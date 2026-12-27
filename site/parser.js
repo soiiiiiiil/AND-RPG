@@ -53,8 +53,8 @@ function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
 function calcJob(heroCode, heroName, ge, held) {
   const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
   const reg = i => ((m[i > 60 ? 2 : Math.floor((i - 1) / 30)] >>> ((i - 1) % 30)) & 1) === 1;
-  const PURE_HERO_CODES = new Set(['O01P', 'O01Q', 'O01R', 'O01S', 'O01X', 'O01Y']);
-  const isPureHero = PURE_HERO_CODES.has(heroCode);
+  const heroLabel = plain(heroName).replace(/\s+/g, '');
+  const isPureHero = heroLabel.includes('순수선') || heroLabel.includes('순수악');
   const groups = (JOB.heroPools[heroCode] || []).map(pl => {
     const g = JOB.pools[pl];
     return {
@@ -64,8 +64,13 @@ function calcJob(heroCode, heroName, ge, held) {
         .map(e => ({ name: e.name, owned: reg(e.idx) || held.has(e.code) }))
     };
   });
+  // 순수 선/순수 악만 순수 인챈트 표시
+  // 오메가(IPO2), 오리진(IPO1) 보유 시에만 해당 인챈트 4종 표시
   const special = [
-    ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : [])
+    ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : []),
+    ...(held.has('IPO2') ? [{ weapon: '사력', pool: '19' }] : []),
+    ...(held.has('IPO1') ? [{ weapon: '무력', pool: '18' }] : []),
+    { weapon: '마력', pool: '17' } // [아이온]
   ];
   for (const s of special) {
     if (s.item) {
