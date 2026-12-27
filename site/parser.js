@@ -70,8 +70,7 @@ function calcJob(heroCode, heroName, ge, held) {
     ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : []),
     ...(held.has('IPO2') ? [{ weapon: '사력', pool: '19' }] : []),
     ...(held.has('IPO1') ? [{ weapon: '무력', pool: '18' }] : []),
-    { weapon: '마력', pool: '17' } // [아이온]
-  ];
+    ];
   for (const s of special) {
     if (s.item) {
       groups.push({
