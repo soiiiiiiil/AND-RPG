@@ -52,8 +52,9 @@ function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
 function calcJob(heroCode, heroName, ge, held) {
   const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
   const reg = i => ((m[i > 60 ? 2 : Math.floor((i - 1) / 30)] >>> ((i - 1) % 30)) & 1) === 1;
-  const heroLabel = plain(heroName).replace(/\s+/g, '');
-  const isPureHero = heroLabel.includes('순수선') || heroLabel.includes('순수악');
+  // jobenchants.json에 실제 직업으로 등록된 순수 선/순수 악 Rawcode만 허용
+  const PURE_HERO_CODES = new Set(['O01P', 'O01Q', 'O01R', 'O01S', 'O01X', 'O01Y']);
+  const isPureHero = PURE_HERO_CODES.has(heroCode);
   const groups = (JOB.heroPools[heroCode] || []).map(pl => {
     const g = JOB.pools[pl];
     return {
