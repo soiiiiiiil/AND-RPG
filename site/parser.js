@@ -53,8 +53,6 @@ function calcGaze(ge) { return { unlocked: ge.geBook === 1 }; }
 function calcJob(heroCode, heroName, ge, held) {
   const m = [ge.geMask1 | 0, ge.geMask2 | 0, ge.geMask3 | 0];
   const reg = i => ((m[i > 60 ? 2 : Math.floor((i - 1) / 30)] >>> ((i - 1) % 30)) & 1) === 1;
-  const PURE_HERO_CODES = new Set(['O01P', 'O01Q', 'O01R', 'O01S', 'O01X', 'O01Y']);
-  const isPureHero = PURE_HERO_CODES.has(heroCode);
   const groups = (JOB.heroPools[heroCode] || []).map(pl => {
     const g = JOB.pools[pl];
     return {
@@ -69,7 +67,6 @@ function calcJob(heroCode, heroName, ge, held) {
   const hasOrigin = held.has('IPO1') || [...ORIGIN_CODES].some(code => held.has(code));
   const hasOmega = held.has('IPO2') || [...OMEGA_CODES].some(code => held.has(code));
   const special = [
-    ...(isPureHero ? [{ weapon: '순수', pool: null, item: { code: 'I06Z', name: '선악' } }] : []),
     ...(hasOrigin ? [{ weapon: '오리진', pool: '18' }] : []),
     ...(hasOmega ? [{ weapon: '오메가', pool: '19' }] : [])
   ];
